@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Goddess Mindset</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:#0a0010;font-family:system-ui,sans-serif;}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;background:#1a0030;border:1px solid #3b0764;border-radius:8px;color:#c084fc;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer;text-decoration:none;margin-bottom:12px;}
+    .back-btn:active{opacity:0.8;}
+    .card{background:#1a0030;border:1px solid #3b0764;border-radius:14px;padding:16px;margin-bottom:14px;}
+    .del{background:none;border:none;color:#ef4444;cursor:pointer;font-size:13px;padding:0 2px;}
+    .expand-btn{background:#0a0010;border:1px solid #3b0764;border-radius:8px;color:#a78bfa;font-size:12px;font-weight:700;padding:6px 14px;cursor:pointer;width:100%;margin-top:8px;}
+    .check-btn{width:100%;padding:10px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:700;margin-top:8px;transition:all 0.2s;}
+    .save-btn{background:#7c3aed;border:none;border-radius:8px;color:white;font-size:12px;font-weight:700;padding:8px 14px;cursor:pointer;width:100%;margin-top:8px;}
+    .save-btn:hover{opacity:0.85;}
+    .prompt-input{background:#0a0010;border:1px solid #3b0764;border-radius:8px;color:#f0e6ff;padding:10px;font-size:13px;width:100%;outline:none;resize:none;min-height:80px;font-family:system-ui,sans-serif;}
+    .prompt-input:focus{border-color:#c084fc;}
+    .block-bar{border-left:4px solid #7c3aed;border-radius:10px;background:#1a0030;padding:10px 14px;margin-bottom:10px;}
+    .hist-day-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#2a0050;cursor:pointer;user-select:none;}
+    .hist-day-title{font-size:13px;font-weight:800;color:#c084fc;}
+    .hist-day-toggle{font-size:11px;color:#a78bfa;font-weight:700;}
+    .affirmation-box{background:#0a0010;border:1px solid #7c3aed44;border-radius:12px;padding:16px;margin-bottom:10px;text-align:center;}
+    .affirmation-text{font-size:15px;color:#c084fc;font-style:italic;font-weight:600;line-height:1.7;}
+    .streak-badge{background:#3b0764;border:1px solid #7c3aed;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:800;color:#c084fc;display:inline-block;}
+    .prog-wrap{background:rgba(255,255,255,0.15);border-radius:20px;height:5px;overflow:hidden;margin-top:6px;}
+    .prog-bar{height:100%;border-radius:20px;background:rgba(255,255,255,0.9);transition:width 0.4s;}
+    .yt-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:#ff0000;border:none;border-radius:8px;color:white;font-size:12px;font-weight:700;padding:8px 12px;cursor:pointer;margin-top:8px;margin-bottom:4px;text-decoration:none;}
+    .yt-btn:hover{background:#cc0000;}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var useState=React.useState,useEffect=React.useEffect;
+
+function todayStr(){var n=new Date(),y=n.getFullYear(),mo=n.getMonth()+1,d=n.getDate();return y+'-'+(mo<10?'0'+mo:mo)+'-'+(d<10?'0'+d:d);}
+function friendlyDate(iso){return new Date(iso+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}
+function safeGet(k){try{return localStorage.getItem(k);}catch(e){try{return sessionStorage.getItem(k);}catch(e2){return null;}}}
+function safeSet(k,v){try{localStorage.setItem(k,v);}catch(e){try{sessionStorage.setItem(k,v);}catch(e2){}}}
+function safeRemove(k){try{localStorage.removeItem(k);}catch(e){try{sessionStorage.removeItem(k);}catch(e2){}}}
+function safeKeys(p){var ks=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.startsWith(p))ks.push(k);}}catch(e){try{for(var i=0;i<sessionStorage.length;i++){var k=sessionStorage.key(i);if(k&&k.startsWith(p))ks.push(k);}}catch(e2){}}return ks;}
+
+var PREFIX='gms_';
+function ytUrl(q){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q);}
+
+var AFFIRMATIONS=[
+  "I am magnetic. My presence alone commands attention.",
+  "My body moves with intention, power, and grace.",
+  "I am deeply in tune with my femininity and I wear it like a crown.",
+  "I own every room I walk into. My confidence is unshakeable.",
+  "My sensuality is a gift — powerful, beautiful, and entirely mine.",
+  "I am not performing for anyone. I move because it feels good.",
+  "Every part of my body is worthy of desire, starting with my own.",
+  "I am a woman who knows herself. That is the most attractive thing there is.",
+  "My body is capable of incredible things — strength, pleasure, and power.",
+  "I radiate warmth, confidence, and irresistible energy.",
+  "I do not shrink. I expand. I take up space unapologetically.",
+  "The way I move tells a story. Today that story is mine to write.",
+  "I am becoming more comfortable in my body every single day.",
+  "My confidence is not conditional on how I look. It lives inside me.",
+  "I am a goddess. Not someday — right now, exactly as I am."
+];
+function getDailyAffirmation(){var d=new Date(),s=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();return AFFIRMATIONS[s%AFFIRMATIONS.length];}
+
+var MOVEMENTS=[
+  {name:"Burlesque Shimmy",emoji:"✨",duration:"2 min",
+   ytQuery:"burlesque shimmy tutorial beginner",
+   cue:"The heartbeat of burlesque — fast, fun, and impossible to do without smiling.",
+   instructions:[
+     "Stand with feet hip-width apart, soft knees, slight forward lean",
+     "Relax your shoulders completely — tension kills the shimmy",
+     "Begin alternating your shoulders forward rapidly — right, left, right, left",
+     "Let the movement travel into your chest — your bust bounces with each shoulder",
+     "Start slow to find the rhythm, then speed up gradually",
+     "Add a slight bend-and-straighten of your knees to let it travel through your whole body",
+     "Arms can be out to the sides, overhead, or on your hips",
+     "Weeks 5+: shimmy while slowly walking forward — that is the full burlesque shimmy walk"
+   ]},
+  {name:"The Burlesque Reveal",emoji:"🌹",duration:"2 min",
+   ytQuery:"burlesque slow reveal movement tutorial",
+   cue:"Slow is the whole point. Anticipation is more powerful than anything.",
+   instructions:[
+     "Stand with feet together, one hip slightly forward",
+     "Imagine you are slowly revealing something — your movement should feel like unwrapping",
+     "Slowly run your hands from your hips upward along your waist, ribs, and arms",
+     "Let your head tilt and your eyes be soft and heavy-lidded",
+     "Practice turning your back to an imaginary audience — arch slightly, look over one shoulder",
+     "Turn back slowly — lead with your hip, then your torso, then your face last",
+     "Every movement takes twice as long as feels natural — that is correct pacing",
+     "Weeks 5+: practice this with a chair — use it as a prop to lean against and move around"
+   ]},
+  {name:"Belly Roll",emoji:"🫙",duration:"2 min",
+   ytQuery:"belly dance belly roll tutorial beginner",
+   cue:"The signature belly dance move. Chest to belly to hips — one slow continuous wave.",
+   instructions:[
+     "Stand with feet hip-width, soft knees, hands on your hips so you can feel the movement",
+     "Push your chest forward first — just your chest, nothing else",
+     "Let that ripple down: belly pushes forward next, then hips follow",
+     "Then reverse: pull belly in and up, chest pulls back",
+     "This is a vertical wave through your torso — slow and connected",
+     "Each full wave should take about 3-4 seconds",
+     "Do not rush — the slower the more impressive and the more you feel it",
+     "Weeks 5+: reverse direction — hips lead, belly, then chest — and alternate directions"
+   ]},
+  {name:"Hip Circle",emoji:"💎",duration:"2 min",
+   ytQuery:"belly dance hip circle tutorial beginner",
+   cue:"The foundation of belly dance. Smooth, round, and completely controlled.",
+   instructions:[
+     "Stand with feet hip-width, significant knee bend, upper body still",
+     "Begin drawing a slow circle with your hips — as large and round as possible",
+     "Go clockwise: push hips right, back, left, forward — one full smooth circle",
+     "Keep your upper body as still as possible — all movement from the hips only",
+     "1 minute clockwise, 1 minute counterclockwise",
+     "The circle should be perfectly round — not oval, not squashed",
+     "Think of your hips tracing the inside of a hula hoop",
+     "Weeks 5+: do figure 8s — two connected circles, one hip at a time"
+   ]},
+  {name:"Snake Arms",emoji:"🐍",duration:"2 min",
+   ytQuery:"belly dance snake arms tutorial beginner",
+   cue:"Fluid arms frame everything. This transforms your whole presence.",
+   instructions:[
+     "Stand tall, arms extended out to your sides at shoulder height",
+     "Begin with your right hand: let your wrist drop down, then elbow drops, then shoulder",
+     "The wave travels from fingertip to shoulder — a slow downward ripple",
+     "Then reverse: shoulder lifts, elbow lifts, wrist lifts, fingers rise",
+     "Now alternate arms so they move in opposite waves simultaneously",
+     "Keep your shoulders relaxed — stiff shoulders break the snake quality",
+     "Think of your arms as water — no sharp angles anywhere",
+     "Weeks 5+: combine snake arms with hip circles at the same time"
+   ]},
+  {name:"Twerk — Foundation",emoji:"🍑",duration:"2 min",
+   ytQuery:"how to twerk for beginners step by step",
+   cue:"Alternating glute isolation. Your BBB training makes you better at this than you think.",
+   instructions:[
+     "Stand with feet wider than shoulders, significant knee bend — get low",
+     "Place hands on your thighs for stability and to feel the muscles working",
+     "Squeeze your RIGHT glute — feel it contract and lift",
+     "Release right, squeeze LEFT glute",
+     "Alternate slowly at first: right squeeze, left squeeze, right, left",
+     "As you speed up it becomes a bounce — each glute taking turns",
+     "Keep your lower back neutral — do not arch aggressively",
+     "Weeks 5+: lean forward more, hands off thighs, let your upper body absorb the bounce"
+   ]},
+  {name:"Hip Drop Pulse",emoji:"💥",duration:"2 min",
+   ytQuery:"belly dance hip drop tutorial beginner",
+   cue:"Low, slow, rhythmic. Core belly dance and directly builds the control you want.",
+   instructions:[
+     "Stand with feet wider than shoulders, deep knee bend — glutes loaded",
+     "Drop your right hip down and slightly back — slow and deliberate",
+     "Pulse there twice — small bouncing motions in that dropped position",
+     "Come back to center, drop left hip, pulse twice",
+     "Right drop, pulse pulse — left drop, pulse pulse — find the rhythm",
+     "Keep your upper body relaxed and still — all movement from the hips down",
+     "This is a core belly dance move AND directly builds riding strength and control",
+     "Weeks 5+: add a forward body roll at the top of each transition"
+   ]},
+  {name:"Seated Lap Roll",emoji:"🔥",duration:"2 min",
+   ytQuery:"lap dance body roll seated tutorial",
+   cue:"Slow forward rolls in a chair build rhythm, control, and confidence all at once.",
+   instructions:[
+     "Sit on the edge of a sturdy chair, feet flat on floor, hands on your thighs",
+     "Sit tall to start — spine long",
+     "Begin a slow body roll: push your chest forward, belly follows, hips rock forward",
+     "Then reverse: hips rock back, belly pulls in, chest pulls back",
+     "This is a seated forward-and-back wave — make each cycle take 4 seconds",
+     "Let your head follow the movement last — rolls forward as your chest comes forward",
+     "Add your arms: let them glide up your body on the forward roll",
+     "Weeks 5+: do this with eyes closed to music — feel the rhythm internally"
+   ]},
+  {name:"The Standing Grind",emoji:"🌊",duration:"2 min",
+   ytQuery:"standing grind dance move tutorial beginner",
+   cue:"Rhythm and stamina. Practiced standing, mastered everywhere.",
+   instructions:[
+     "Stand with feet wider than shoulders, deep knee bend",
+     "Place hands on your thighs or let them hang",
+     "Begin a slow forward and back pelvic movement — hips tuck forward, then push back",
+     "Forward: pelvis tips under, lower abs engage slightly",
+     "Back: hips push back, slight arch, glutes engage",
+     "Find a rhythm — forward, back, forward, back — slow and deliberate",
+     "Knees stay bent throughout — standing up kills the movement",
+     "Weeks 5+: add a circular motion — forward, side, back, other side — full rotation"
+   ]},
+  {name:"The Burlesque Walk",emoji:"🎭",duration:"2 min",
+   ytQuery:"burlesque walk tutorial confidence strut",
+   cue:"How you enter a room says everything before you say a word.",
+   instructions:[
+     "Stand tall: spine long, shoulders rolled back and down, chin parallel to floor",
+     "Place one foot directly in front of the other — feet crossing the midline slightly",
+     "That crossing step naturally makes your hips sway — let it happen, do not force it",
+     "Slow your pace down by at least half — confidence never rushes",
+     "Let your arms swing naturally and loosely — stiff arms break the whole look",
+     "Eyes forward with a soft heavy-lidded gaze — not looking down at your feet",
+     "Add a slight pause at the end of each step — like the floor is yours",
+     "Weeks 5+: practice in heels if you own a pair — changes the hip movement dramatically"
+   ]}
+];
+
+var PROMPTS=[
+  "When do you feel most powerful in your body? Describe that feeling in detail.",
+  "What is one thing about the way you move that you want to own more fully?",
+  "What would you do differently today if you were completely confident in your body?",
+  "Describe a moment when you felt genuinely magnetic. What was different about that day?",
+  "What part of your sensuality have you been holding back and why?",
+  "Write a letter to your body — thank it for something specific it does for you.",
+  "What story are you ready to stop telling yourself about your attractiveness?",
+  "Who is the most confident woman you know? What specifically do you admire about how she carries herself?",
+  "Describe the version of you who has fully arrived in her confidence. What is she like?",
+  "What does your ideal self feel like in her body — not look like, but feel like?"
+];
+function getDailyPrompt(){var d=new Date(),s=(d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()+7)%PROMPTS.length;return PROMPTS[s];}
+
+function calcStreak(){
+  var keys=safeKeys(PREFIX+'session_');
+  var dates=keys.map(function(k){return k.replace(PREFIX+'session_','');}).sort(function(a,b){return b.localeCompare(a);});
+  if(!dates.length)return 0;
+  var streak=0,check=todayStr();
+  for(var i=0;i<dates.length;i++){
+    if(dates[i]===check){streak++;var d=new Date(check+'T12:00:00');d.setDate(d.getDate()-1);check=d.toISOString().slice(0,10);}
+    else if(i===0){var y=new Date();y.setDate(y.getDate()-1);var ys=y.toISOString().slice(0,10);if(dates[0]===ys){streak=1;var d2=new Date(ys+'T12:00:00');d2.setDate(d2.getDate()-1);check=d2.toISOString().slice(0,10);}else break;}
+    else break;
+  }
+  return streak;
+}
+function recordSession(dateStr){safeSet(PREFIX+'session_'+dateStr,'1');}
+
+function HistoryView(){
+  var d=useState(null),setData=d[1];d=d[0];
+  var rf=useState(0),setRf=rf[1];rf=rf[0];
+  var op=useState({}),openD=op[0],setOpenD=op[1];
+  useEffect(function(){
+    var keys=safeKeys(PREFIX).filter(function(k){return k.indexOf('session_')===-1;});
+    var byDate={};
+    keys.forEach(function(k){
+      var rest=k.replace(PREFIX,'');
+      var parts=rest.split('_');
+      var date=parts[0],label=parts.slice(1).join(' ').replace(/-/g,' ')||'note';
+      var val=safeGet(k);
+      if(!byDate[date])byDate[date]=[];
+      byDate[date].push({label:label,val:val,key:k});
+    });
+    setData(byDate);
+  },[rf]);
+  function del(key){safeRemove(key);setRf(function(x){return x+1;});}
+  if(!d)return React.createElement('div',{style:{textAlign:'center',color:'#9ca3af',fontSize:13,padding:'20px 0'}},'Loading...');
+  if(!Object.keys(d).length)return React.createElement('div',{style:{textAlign:'center',color:'#6b7280',fontSize:13,padding:'30px 0'}},'No entries yet. Complete your first practice to start your journal.');
+  var dates=Object.keys(d).sort(function(a,b){return b.localeCompare(a);});
+  return React.createElement('div',null,dates.map(function(date){
+    var entries=d[date],isOpen=!!openD[date];
+    return React.createElement('div',{key:date,style:{background:'#1a0030',border:'1px solid #3b0764',borderRadius:12,marginBottom:10,overflow:'hidden'}},
+      React.createElement('div',{className:'hist-day-header',onClick:function(){setOpenD(function(p){var n=Object.assign({},p);n[date]=!p[date];return n;});}},
+        React.createElement('div',null,
+          React.createElement('div',{className:'hist-day-title'},'💜 '+friendlyDate(date)),
+          React.createElement('div',{style:{fontSize:10,color:'#6b7280',marginTop:2}},entries.length+' entr'+(entries.length===1?'y':'ies'))
+        ),
+        React.createElement('div',{className:'hist-day-toggle'},isOpen?'▲ Hide':'▼ Show')
+      ),
+      isOpen&&React.createElement('div',{style:{padding:'10px 14px'}},
+        entries.map(function(entry,i){
+          return React.createElement('div',{key:i,style:{background:'#0a0010',borderRadius:8,padding:'10px 12px',marginBottom:8}},
+            React.createElement('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}},
+              React.createElement('div',{style:{fontSize:11,color:'#c084fc',fontWeight:700,marginBottom:4,textTransform:'capitalize'}},entry.label),
+              React.createElement('button',{className:'del',onClick:function(){del(entry.key);}},'×')
+            ),
+            React.createElement('div',{style:{fontSize:12,color:'#e2e8f0',lineHeight:1.6}},entry.val)
+          );
+        })
+      )
+    );
+  }));
+}
+
+function App(){
+  var mt=useState('practice'),mainTab=mt[0],setMainTab=mt[1];
+  var mc=useState({}),movChecked=mc[0],setMovChecked=mc[1];
+  var me=useState({}),movExpanded=me[0],setMovExpanded=me[1];
+  var pr=useState(''),promptResp=pr[0],setPromptResp=pr[1];
+  var ps=useState(false),promptSaved=ps[0],setPromptSaved=ps[1];
+  var af=useState(false),affirmDone=af[0],setAffirmDone=af[1];
+  var hr=useState(0),histRefresh=hr[0],setHistRefresh=hr[1];
+  var rf=useState(0),refresh=rf[0],setRefresh=rf[1];
+
+  var today=todayStr();
+  var affirmation=getDailyAffirmation();
+  var prompt=getDailyPrompt();
+  var streak=calcStreak();
+  var totalSteps=MOVEMENTS.length+2;
+  var movDone=MOVEMENTS.filter(function(_,i){return!!movChecked[today+'-'+i];}).length;
+  var stepsDone=movDone+(affirmDone?1:0)+(promptSaved?1:0);
+  var pct=Math.round((stepsDone/totalSteps)*100);
+  var sessionComplete=stepsDone===totalSteps;
+
+  useEffect(function(){if(sessionComplete){recordSession(today);setRefresh(function(x){return x+1;});};},[sessionComplete]);
+
+  function toggleMov(key){setMovChecked(function(p){var n=Object.assign({},p);n[key]=!p[key];return n;});}
+  function toggleExp(key){setMovExpanded(function(p){var n=Object.assign({},p);n[key]=!p[key];return n;});}
+  function savePrompt(){if(!promptResp.trim())return;safeSet(PREFIX+today+'_reflection_'+prompt.slice(0,20).replace(/\W+/g,'-'),promptResp.trim());setPromptSaved(true);setHistRefresh(function(x){return x+1;});}
+  function saveAffirmation(){safeSet(PREFIX+today+'_affirmation',affirmation);setAffirmDone(true);setHistRefresh(function(x){return x+1;});}
+
+  var isPractice=mainTab==='practice';
+
+  return React.createElement('div',{style:{fontFamily:'system-ui,sans-serif',maxWidth:460,margin:'0 auto',padding:16,backgroundColor:'#0a0010',minHeight:'100vh'}},
+
+    React.createElement('a',{href:'https://fletch1980.github.io/Complete_goddess/',className:'back-btn'},'👑 Home'),
+
+    React.createElement('div',{style:{background:'linear-gradient(135deg,#4a0080,#7c3aed,#c084fc)',borderRadius:14,padding:'20px',color:'white',marginBottom:16}},
+      React.createElement('div',{style:{fontSize:22,fontWeight:800}},'👑 Goddess Mindset'),
+      React.createElement('div',{style:{fontSize:13,opacity:0.9,marginTop:2}},'Arrive · Move · Own It · Reflect'),
+      React.createElement('div',{style:{display:'flex',alignItems:'center',gap:8,marginTop:8}},
+        React.createElement('span',{className:'streak-badge'},streak>0?'🔥 '+streak+' day streak':'✨ Start your streak today')
+      ),
+      isPractice&&React.createElement('div',{style:{marginTop:10}},
+        React.createElement('div',{style:{fontSize:11,opacity:0.85,marginBottom:4}},stepsDone+' of '+totalSteps+' steps complete'+(sessionComplete?' · 👑 Practice complete!':'')),
+        React.createElement('div',{className:'prog-wrap'},
+          React.createElement('div',{className:'prog-bar',style:{width:pct+'%'}})
+        )
+      )
+    ),
+
+    React.createElement('div',{style:{display:'flex',background:'#1a0030',borderRadius:10,padding:4,marginBottom:16,gap:4}},
+      React.createElement('button',{onClick:function(){setMainTab('practice');},style:{flex:1,padding:'9px 4px',borderRadius:8,border:'none',cursor:'pointer',fontSize:12,fontWeight:700,background:isPractice?'#7c3aed':'transparent',color:isPractice?'white':'#9ca3af'}},'👑 Practice'),
+      React.createElement('button',{onClick:function(){setMainTab('journal');setHistRefresh(function(x){return x+1;});},style:{flex:1,padding:'9px 4px',borderRadius:8,border:'none',cursor:'pointer',fontSize:12,fontWeight:700,background:!isPractice?'#7c3aed':'transparent',color:!isPractice?'white':'#9ca3af'}},'📖 Journal')
+    ),
+
+    !isPractice&&React.createElement(HistoryView,{key:histRefresh}),
+
+    isPractice&&React.createElement('div',null,
+
+      React.createElement('div',{style:{fontSize:12,color:'#6b7280',fontWeight:600,marginBottom:14,textAlign:'center'}},friendlyDate(today)),
+
+      // Block 1
+      React.createElement('div',{className:'block-bar',style:{borderLeftColor:'#c084fc'}},
+        React.createElement('div',{style:{fontSize:12,fontWeight:800,color:'#c084fc'}},'Block 1 — Arrive in Your Power'),
+        React.createElement('div',{style:{fontSize:11,color:'#6b7280',marginTop:2}},'3 min · Set the tone before you move')
+      ),
+
+      React.createElement('div',{className:'card',style:{borderColor:affirmDone?'#166534':'#3b0764',background:affirmDone?'#0f1f0f':'#1a0030'}},
+        React.createElement('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:10}},
+          React.createElement('span',{style:{fontSize:20}},'✨'),
+          React.createElement('div',null,
+            React.createElement('div',{style:{fontWeight:700,fontSize:14,color:affirmDone?'#4ade80':'white'}},(affirmDone?'✅ ':"")+"Today's Affirmation"),
+            React.createElement('div',{style:{fontSize:11,color:'#6b7280',marginTop:2}},'Say it out loud. Mean it.')
+          )
+        ),
+        React.createElement('div',{className:'affirmation-box'},
+          React.createElement('div',{className:'affirmation-text'},'"'+affirmation+'"')
+        ),
+        React.createElement('div',{style:{fontSize:12,color:'#9ca3af',marginBottom:10,lineHeight:1.5}},'Read this aloud. Close your eyes, take three slow deep breaths, and say it once more like you mean it.'),
+        !affirmDone&&React.createElement('button',{className:'check-btn',onClick:saveAffirmation,style:{background:'#3b0764',color:'#c084fc',border:'1px solid #7c3aed'}},'✓ I receive this'),
+        affirmDone&&React.createElement('div',{style:{textAlign:'center',fontSize:12,color:'#4ade80',fontWeight:700,marginTop:4}},'👑 Received')
+      ),
+
+      // Block 2
+      React.createElement('div',{className:'block-bar',style:{borderLeftColor:'#db2777'}},
+        React.createElement('div',{style:{fontSize:12,fontWeight:800,color:'#f9a8d4'}},'Block 2 — Move Like a Goddess'),
+        React.createElement('div',{style:{fontSize:11,color:'#6b7280',marginTop:2}},'10 min · Practice slowly · Watch the example · Get better every day')
+      ),
+
+      MOVEMENTS.map(function(mv,i){
+        var checkKey=today+'-'+i;
+        var expandKey='e-'+i;
+        var isDone=!!movChecked[checkKey];
+        var isExpanded=!!movExpanded[expandKey];
+        return React.createElement('div',{key:i,className:'card',style:{borderColor:isDone?'#166534':'#3b0764',background:isDone?'#0f1f0f':'#1a0030'}},
+          React.createElement('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}},
+            React.createElement('div',{style:{display:'flex',alignItems:'center',gap:8}},
+              React.createElement('span',{style:{fontSize:20}},mv.emoji),
+              React.createElement('div',null,
+                React.createElement('div',{style:{fontWeight:700,fontSize:14,color:isDone?'#4ade80':'white'}},(isDone?'✅ ':'')+mv.name),
+                React.createElement('div',{style:{fontSize:11,color:'#a78bfa',marginTop:2}},mv.duration)
+              )
+            )
+          ),
+          React.createElement('div',{style:{background:'#0a0010',borderRadius:8,padding:'8px 12px',fontSize:12,color:'#c084fc',fontStyle:'italic',marginBottom:8,lineHeight:1.5}},'💡 '+mv.cue),
+          React.createElement('a',{href:ytUrl(mv.ytQuery),target:'_blank',className:'yt-btn'},'▶ Watch Example on YouTube'),
+          React.createElement('button',{className:'expand-btn',onClick:function(){toggleExp(expandKey);}},isExpanded?'▲ Hide Guide':'▼ How To'),
+          isExpanded&&React.createElement('div',{style:{background:'#0a0010',borderRadius:8,padding:'12px 14px',marginTop:8,marginBottom:8}},
+            mv.instructions.map(function(step,s){
+              return React.createElement('div',{key:s,style:{display:'flex',gap:10,marginBottom:8}},
+                React.createElement('span',{style:{color:'#7c3aed',fontWeight:800,fontSize:13,minWidth:22}},(s+1)+'.'),
+                React.createElement('span',{style:{color:'#e2e8f0',fontSize:12,lineHeight:1.6}},step)
+              );
+            })
+          ),
+          !isDone&&React.createElement('button',{className:'check-btn',onClick:function(){toggleMov(checkKey);},style:{background:'#1a0030',color:'#f9a8d4',border:'1px solid #db2777',marginTop:8}},'✓ Done'),
+          isDone&&React.createElement('div',{style:{textAlign:'center',fontSize:12,color:'#4ade80',fontWeight:700,marginTop:8}},'👑 Done')
+        );
+      }),
+
+      // Block 3
+      React.createElement('div',{className:'block-bar',style:{borderLeftColor:'#7c3aed'}},
+        React.createElement('div',{style:{fontSize:12,fontWeight:800,color:'#c084fc'}},'Block 3 — Reflect & Appreciate'),
+        React.createElement('div',{style:{fontSize:11,color:'#6b7280',marginTop:2}},'5 min · Your private journal · No one else reads this')
+      ),
+
+      React.createElement('div',{className:'card',style:{borderColor:promptSaved?'#166534':'#3b0764',background:promptSaved?'#0f1f0f':'#1a0030'}},
+        React.createElement('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:10}},
+          React.createElement('span',{style:{fontSize:20}},'📝'),
+          React.createElement('div',null,
+            React.createElement('div',{style:{fontWeight:700,fontSize:14,color:promptSaved?'#4ade80':'white'}},(promptSaved?'✅ ':"")+"Today's Reflection"),
+            React.createElement('div',{style:{fontSize:11,color:'#6b7280',marginTop:2}},'Answer honestly — this is just for you')
+          )
+        ),
+        React.createElement('div',{style:{background:'#0a0010',borderRadius:8,padding:'10px 12px',fontSize:13,color:'#c084fc',fontStyle:'italic',lineHeight:1.6,marginBottom:10}},'"'+prompt+'"'),
+        !promptSaved&&React.createElement('div',null,
+          React.createElement('textarea',{className:'prompt-input',placeholder:'Write freely — there are no wrong answers...',value:promptResp,onChange:function(e){setPromptResp(e.target.value);}}),
+          React.createElement('button',{className:'save-btn',onClick:savePrompt},'💾 Save to Journal')
+        ),
+        promptSaved&&React.createElement('div',null,
+          React.createElement('div',{style:{background:'#0a0010',borderRadius:8,padding:'10px 12px',fontSize:12,color:'#e2e8f0',lineHeight:1.6,fontStyle:'italic'}},promptResp),
+          React.createElement('div',{style:{textAlign:'center',fontSize:12,color:'#4ade80',fontWeight:700,marginTop:8}},'✅ Saved to journal')
+        )
+      ),
+
+      sessionComplete&&React.createElement('div',{style:{background:'linear-gradient(135deg,#4a0080,#7c3aed)',borderRadius:14,padding:'18px',marginTop:8,textAlign:'center',border:'1px solid #c084fc'}},
+        React.createElement('div',{style:{fontSize:22,marginBottom:8}},'👑'),
+        React.createElement('div',{style:{fontSize:15,fontWeight:800,color:'white',marginBottom:6}},'Practice Complete'),
+        React.createElement('div',{style:{fontSize:12,color:'#e2e8f0',lineHeight:1.6,opacity:0.9}},'You showed up for yourself today. A goddess in practice.')
+      )
+    )
+  );
+}
+
+ReactDOM.render(React.createElement(App,null),document.getElementById('root'));
+</script>
+</body>
+</html>
